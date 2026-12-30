@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bay từ Việt Nam</title>
+<meta name="claude:search" content="Trang lập chuyến đi từ các sân bay Việt Nam. Chọn điểm đến, ngày giờ đi và về, rồi mở link tìm vé máy bay, khách sạn và homestay đúng ngày. Giao diện như bảng thông tin sân bay.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#13242f;--mute:#52656f;--line:#cbd6dc;--board:#13242f;--sign:#ffc814;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1820;--card:#152530;--ink:#e8eff2;--mute:#9db0ba;--line:#2c414e;--board:#06101a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1820;--card:#152530;--ink:#e8eff2;--mute:#9db0ba;--line:#2c414e;--board:#06101a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+header{background:var(--sign);color:#13242f;padding:28px 16px}
+.w{max-width:640px;margin:auto}
+h1{margin:0;font-size:2rem;font-weight:800;line-height:1.2}
+header p{margin:6px 0 0}
+main{padding:20px 16px 40px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;gap:4px;font-weight:600;font-size:.9rem;min-width:0}
+.full{grid-column:1/-1}
+input,select,button{font:inherit;width:100%;min-width:0;padding:10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.check{display:flex;gap:8px;align-items:center}
+.check input{width:auto}
+button{background:var(--board);color:#ffc814;font-weight:800;border:0;cursor:pointer}
+:focus-visible{outline:3px solid #2b8fd6;outline-offset:2px}
+#err{color:var(--ink);border-left:4px solid #d9482b;padding-left:10px}
+.board{background:var(--board);color:#fff;border-radius:8px;padding:16px;margin:24px 0 8px}
+.board b{color:#ffc814;font-size:1.4rem}
+h2{font-size:1.1rem;margin:24px 0 8px}
+.links{display:grid;gap:8px}
+a{display:block;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;color:var(--ink);text-decoration:none;font-weight:600}
+a small{display:block;color:var(--mute);font-weight:400}
+[hidden]{display:none!important}
+.row{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:8px}
+.row b{display:block}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>Bay từ Việt Nam</h1><p>Chọn nơi đến và thời gian, nhận link vé và chỗ ở đúng ngày.</p></div></header>
+<main class="w">
+<form id="f" novalidate>
+<label class="full">Bay từ sân bay nào?<select id="from"></select></label>
+<label class="full">Bạn muốn đi đâu?<select id="to"></select></label>
+<label>Ngày đi<input type="date" id="d1"></label>
+<label>Muốn bay sau<input type="time" id="t1" value="06:00"></label>
+<label class="full check"><input type="checkbox" id="rt" checked> Vé khứ hồi</label>
+<label id="l2">Ngày về<input type="date" id="d2"></label>
+<label id="l3">Muốn về sau<input type="time" id="t2" value="12:00"></label>
+<label id="ln" hidden>Số đêm ở lại<input type="number" id="n" min="1" max="30" value="2"></label>
+<label>Số người lớn<input type="number" id="p" min="1" max="9" value="1"></label>
+<label class="full check"><input type="checkbox" id="home"> Chỉ tìm homestay, căn hộ</label>
+<label>Phí đại lý mỗi khách, mỗi chiều (₫)<input type="number" id="fee" min="0" step="10000" value="50000"></label>
+<label>Phí đại lý thêm (%)<input type="number" id="pct" min="0" step="0.5" value="0"></label>
+<button class="full">Tìm vé và chỗ ở</button>
+</form>
+<p id="err" role="alert" hidden></p>
+<div id="live" aria-live="polite"></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const V=[["HAN","Hà Nội","Hanoi"],["DAD","Đà Nẵng","Da Nang"],["PQC","Phú Quốc","Phu Quoc"],["DLI","Đà Lạt","Da Lat"],["CXR","Nha Trang (Cam Ranh)","Nha Trang"],["HUI","Huế","Hue"],["HPH","Hải Phòng","Hai Phong"],["VII","Vinh","Vinh"],["THD","Thanh Hóa","Thanh Hoa"],["VDH","Đồng Hới","Dong Hoi"],["UIH","Quy Nhơn","Quy Nhon"],["BMV","Buôn Ma Thuột","Buon Ma Thuot"],["PXU","Pleiku","Pleiku"],["TBB","Tuy Hòa","Tuy Hoa"],["VCL","Chu Lai","Tam Ky"],["VCA","Cần Thơ","Can Tho"],["VCS","Côn Đảo","Con Dao"],["DIN","Điện Biên","Dien Bien Phu"]];
+const G={"Đông Nam Á và Đông Á":[["BKK","Bangkok - Thái Lan","Bangkok"],["HKT","Phuket - Thái Lan","Phuket"],["CNX","Chiang Mai - Thái Lan","Chiang Mai"],["SIN","Singapore","Singapore"],["KUL","Kuala Lumpur - Malaysia","Kuala Lumpur"],["PEN","Penang - Malaysia","Penang"],["CGK","Jakarta - Indonesia","Jakarta"],["DPS","Bali - Indonesia","Bali"],["MNL","Manila - Philippines","Manila"],["CEB","Cebu - Philippines","Cebu"],["PNH","Phnom Penh - Campuchia","Phnom Penh"],["SAI","Siem Reap - Campuchia","Siem Reap"],["VTE","Vientiane - Lào","Vientiane"],["RGN","Yangon - Myanmar","Yangon"],["BWN","Brunei","Bandar Seri Begawan"],["TYO","Tokyo - Nhật Bản","Tokyo"],["OSA","Osaka - Nhật Bản","Osaka"],["NGO","Nagoya - Nhật Bản","Nagoya"],["FUK","Fukuoka - Nhật Bản","Fukuoka"],["SEL","Seoul - Hàn Quốc","Seoul"],["PUS","Busan - Hàn Quốc","Busan"],["CJU","Jeju - Hàn Quốc","Jeju"],["TPE","Đài Bắc - Đài Loan","Taipei"],["KHH","Cao Hùng - Đài Loan","Kaohsiung"],["HKG","Hồng Kông","Hong Kong"],["MFM","Ma Cao","Macau"],["BJS","Bắc Kinh - Trung Quốc","Beijing"],["SHA","Thượng Hải - Trung Quốc","Shanghai"],["CAN","Quảng Châu - Trung Quốc","Guangzhou"],["SZX","Thâm Quyến - Trung Quốc","Shenzhen"],["CTU","Thành Đô - Trung Quốc","Chengdu"]],"Châu Âu":[["LON","London - Anh","London"],["MAN","Manchester - Anh","Manchester"],["PAR","Paris - Pháp","Paris"],["NCE","Nice - Pháp","Nice"],["FRA","Frankfurt - Đức","Frankfurt"],["MUC","Munich - Đức","Munich"],["BER","Berlin - Đức","Berlin"],["AMS","Amsterdam - Hà Lan","Amsterdam"],["ROM","Rome - Ý","Rome"],["MIL","Milan - Ý","Milan"],["VCE","Venice - Ý","Venice"],["MAD","Madrid - Tây Ban Nha","Madrid"],["BCN","Barcelona - Tây Ban Nha","Barcelona"],["ZRH","Zurich - Thụy Sĩ","Zurich"],["GVA","Geneva - Thụy Sĩ","Geneva"],["VIE","Vienna - Áo","Vienna"],["PRG","Praha - Séc","Prague"],["IST","Istanbul - Thổ Nhĩ Kỳ","Istanbul"],["ATH","Athens - Hy Lạp","Athens"],["CPH","Copenhagen - Đan Mạch","Copenhagen"],["ARN","Stockholm - Thụy Điển","Stockholm"],["OSL","Oslo - Na Uy","Oslo"],["HEL","Helsinki - Phần Lan","Helsinki"],["MOW","Moscow - Nga","Moscow"]],"Châu Mỹ và Châu Đại Dương":[["NYC","New York - Mỹ","New York"],["LAX","Los Angeles - Mỹ","Los Angeles"],["SFO","San Francisco - Mỹ","San Francisco"],["CHI","Chicago - Mỹ","Chicago"],["LAS","Las Vegas - Mỹ","Las Vegas"],["SEA","Seattle - Mỹ","Seattle"],["YTO","Toronto - Canada","Toronto"],["YVR","Vancouver - Canada","Vancouver"],["MEX","Mexico City - Mexico","Mexico City"],["GRU","São Paulo - Brazil","Sao Paulo"],["EZE","Buenos Aires - Argentina","Buenos Aires"],["SYD","Sydney - Úc","Sydney"],["MEL","Melbourne - Úc","Melbourne"],["BNE","Brisbane - Úc","Brisbane"],["PER","Perth - Úc","Perth"],["AKL","Auckland - New Zealand","Auckland"]],"Trung Đông và Nam Á":[["DXB","Dubai - UAE","Dubai"],["AUH","Abu Dhabi - UAE","Abu Dhabi"],["DOH","Doha - Qatar","Doha"],["RUH","Riyadh - Ả Rập Xê Út","Riyadh"],["DEL","New Delhi - Ấn Độ","New Delhi"],["BOM","Mumbai - Ấn Độ","Mumbai"],["MLE","Maldives","Maldives"],["CMB","Colombo - Sri Lanka","Colombo"],["KTM","Kathmandu - Nepal","Kathmandu"]],"Châu Phi":[["CAI","Cairo - Ai Cập","Cairo"],["JNB","Johannesburg - Nam Phi","Johannesburg"]]};
+const P=V.concat(...Object.values(G));
+const $=i=>document.getElementById(i);
+const EXTRA=[["SGN","TP. Hồ Chí Minh (Tân Sơn Nhất)","Ho Chi Minh City"],["LTH","Long Thành (Đồng Nai)","Ho Chi Minh City"],["VKG","Rạch Giá","Rach Gia"],["CAH","Cà Mau","Ca Mau"],["VDO","Vân Đồn","Quang Ninh"]];
+V.push(...EXTRA);P.push(...EXTRA);
+V.forEach(x=>$("from").add(new Option(x[1]+" ("+x[0]+")",x[0])));$("from").value="SGN";
+Object.entries({"Việt Nam":V,...G}).forEach(([k,l])=>{const g=document.createElement("optgroup");g.label=k;l.forEach(x=>g.append(new Option(x[1]+" ("+x[0]+")",x[0])));$("to").append(g)});
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const add=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const today=iso(new Date());
+$("d1").min=$("d2").min=today;
+$("d1").value=add(today,7);$("d2").value=add(today,10);
+$("rt").onchange=()=>{const r=$("rt").checked;$("l2").hidden=$("l3").hidden=!r;$("ln").hidden=r;$("out").innerHTML=""};
+const vn=s=>s.split("-").reverse().join("/");
+const tv=s=>{const [y,m,d]=s.split("-");return +d+"-"+ +m+"-"+y};
+const link=(url,name,note)=>'<a target="_blank" rel="noopener" href="'+url+'">'+name+'<small>'+note+'</small></a>';
+const GEO={HAN:10009843,DAD:10010083,DLI:10010169,PQC:10011570,BKK:10000045,SIN:107493,DPS:102746};
+const AG={DAD:16440,BKK:9395};
+$("f").onsubmit=e=>{
+e.preventDefault();
+const F=$("from").value,r=$("rt").checked,c=P.find(x=>x[0]===$("to").value),a=$("d1").value,p=Math.round(+$("p").value),n=Math.round(+$("n").value);
+let b=r?$("d2").value:"";
+let m="";
+if(F===c[0])m="Nơi đi và nơi đến phải khác nhau.";
+else if(!a||a<today)m="Hãy chọn ngày đi từ hôm nay trở đi.";
+else if(r&&(!b||b<a))m="Ngày về phải bằng hoặc sau ngày đi.";
+else if(p<1||p>9)m="Số người lớn từ 1 đến 9.";
+else if(!r&&(n<1||n>30))m="Số đêm ở lại từ 1 đến 30.";
+$("err").textContent=m;$("err").hidden=!m;$("out").innerHTML="";
+if(m)return;
+const out=r?(b===a?add(a,1):b):add(a,n);
+const q=encodeURIComponent("Flights from "+F+" to "+c[0]+" on "+a+(r?" through "+b:" one way"));
+const city=encodeURIComponent(c[2]);
+const gf="https://www.google.com/travel/flights?hl=vi&curr=VND&q="+q;
+const tr="https://www.traveloka.com/vi-vn/flight/"+(r?"fulltwosearch":"fullsearch")+"?ap="+F+"."+c[0]+"&dt="+tv(a)+"."+(r?tv(b):"NA")+"&ps="+p+".0.0&sc=ECONOMY";
+const ky="https://www.kayak.com/flights/"+F+"-"+c[0]+"/"+a+(r?"/"+b:"")+(p>1?"/"+p+"adults":"")+"?sort=price_a";
+const one=(x,y,d)=>"https://www.google.com/travel/flights?hl=vi&curr=VND&q="+encodeURIComponent("Flights from "+x+" to "+y+" on "+d+" one way");
+const dates="checkin="+a+"&checkout="+out;
+const bk="https://www.booking.com/searchresults.html?ss="+city+"&"+dates+"&group_adults="+p+"&no_rooms=1&order=price";
+$("out").innerHTML='<div class="board"><b>'+F+' '+(r?"⇄":"→")+' '+c[0]+'</b><br>Đi '+vn(a)+', sau '+($("t1").value||"00:00")+(r?'<br>Về '+vn(b)+', sau '+($("t2").value||"00:00"):'')+'<br>Ở '+vn(a)+' đến '+vn(out)+', '+p+' người lớn</div>'
++'<h2>Chuyến bay và giờ cất cánh</h2><div class="links">'
++link(ky,"Kayak","Giá thấp nhất trước, đúng ngày đã chọn")
++link(gf,"Google Flights","Danh sách chuyến, giờ bay, giá. Chỉnh số người và lọc giờ trên trang.")
++link(tr,"Traveloka","Vé máy bay đúng tuyến và ngày")
++link(one(F,c[0],a),"Chuyến rời "+F+" ngày "+vn(a),"Giờ cất cánh và giá")
++(r?link(one(c[0],F,b),"Chuyến về "+F+" ngày "+vn(b),"Giờ bay và giá"):"")
++'</div><h2>Khách sạn và homestay</h2><div class="links">'
++link(bk,"Booking.com","Giá thấp nhất trước, đúng ngày đã chọn")
++(g=>g?link("https://www.agoda.com/search?city="+g+"&checkIn="+a+"&checkOut="+out+"&los="+Math.round((new Date(out)-new Date(a))/864e5)+"&adults="+p+"&rooms=1&sort=priceLowToHigh","Agoda","Đã gắn nơi đến và ngày"):link("https://www.agoda.com/?textToSearch="+city+"&checkIn="+a+"&checkOut="+out+"&los="+Math.round((new Date(out)-new Date(a))/864e5)+"&adults="+p+"&rooms=1","Agoda","Kiểm tra nơi đến, ngày rồi bấm Tìm trên Agoda"))(AG[c[0]])
++(g=>g?link("https://www.traveloka.com/vi-vn/hotel/search?spec="+a.split("-").reverse().join("-")+"."+out.split("-").reverse().join("-")+"."+Math.round((new Date(out)-new Date(a))/864e5)+".1.HOTEL_GEO."+g+"."+city+"."+p,"Traveloka khách sạn","Đã gắn nơi đến và ngày"):link("https://www.traveloka.com/vi-vn/hotel","Traveloka khách sạn","Nơi này chưa điền sẵn được: chọn "+c[1]+" và ngày trên Traveloka"))(GEO[c[0]])
++link("https://www.airbnb.com.vn/s/"+city+"/homes?"+dates+"&adults="+p,"Airbnb","Homestay, căn hộ theo ngày")
++'</div>';
+};
+const esc=v=>String(v??"").replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+const money=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
+const links=$("f").onsubmit;
+let turn=0,last=null;
+const info=f=>esc(f.airline)+" "+esc(f.number)+", "+esc(f.depart)+" đến "+esc(f.arrive)+", "+(f.stops?f.stops+" điểm dừng":"bay thẳng");
+function draw(){
+if(!last)return;
+const {d,r,p,t1,t2}=last;
+const fee=Math.max(0,+$("fee").value||0),pct=Math.max(0,+$("pct").value||0),legs=r?2:1;
+const agent=v=>v*(1+pct/100)+fee*p*legs;
+const late=(x,t)=>x.list.filter(f=>f.depart.slice(11)>=(t||"00:00"));
+const go=late(d.go,t1),back=r?late(d.back,t2):[];
+let trips=r?go.flatMap(g=>back.filter(h=>h.depart>g.arrive).map(h=>({price:g.price+h.price,legs:[g,h]}))):go.map(g=>({price:g.price,legs:[g]}));
+trips=trips.sort((x,y)=>x.price-y.price).slice(0,10);
+const errs=[d.go.error,r&&d.back.error,d.stay.error].filter(Boolean);
+const rows=fn=>trips.length?trips.map((t,i)=>'<div class="row"><b>'+(i+1)+". "+money(fn(t.price))+'</b>'+t.legs.map((f,k)=>(r?(k?"Về: ":"Đi: "):"")+info(f)).join("<br>")+"</div>").join(""):"<p>Không có chuyến phù hợp với ngày và giờ đã chọn.</p>";
+const stay=d.stay.list;
+const sum=trips.length&&stay.length?'<div class="board">Rẻ nhất gồm vé và chỗ ở<br>Mua trực tiếp: <b>'+money(trips[0].price+stay[0].price)+'</b><br>Qua đại lý: <b>'+money(agent(trips[0].price)+stay[0].price)+'</b></div>':"";
+$("live").innerHTML=errs.map(x=>"<p>Lỗi: "+esc(x)+"</p>").join("")+sum
++"<h2>1. Giá vé gốc"+(r?" khứ hồi":"")+"</h2>"+rows(v=>v)
++"<h2>2. Giá qua đại lý (ước tính theo phí bạn nhập)</h2>"+rows(agent)
++"<h2>3. Chỗ ở</h2>"+(stay.length?stay.map(h=>'<div class="row"><b>'+money(h.price)+" cả kỳ</b>"+esc(h.name)+(h.rating?", "+esc(h.rating)+"/5":"")+(/^https:/.test(h.link)?'<br><u><a href="'+esc(h.link)+'" target="_blank" rel="noopener" style="display:inline;border:0;padding:0">Xem chỗ ở</a></u>':"")+"</div>").join(""):"<p>Không có chỗ ở phù hợp.</p>");
+}
+$("fee").oninput=$("pct").oninput=draw;
+$("f").onsubmit=async e=>{
+links(e);const my=++turn;last=null;$("live").innerHTML="";
+if(!$("out").innerHTML)return;
+const r=$("rt").checked,c=P.find(x=>x[0]===$("to").value),a=$("d1").value,b=r?$("d2").value:"",n=+$("n").value,p=Math.round(+$("p").value),t1=$("t1").value,t2=$("t2").value;
+const out=r?(b===a?add(a,1):b):add(a,n);
+$("live").innerHTML="<p>Đang tìm vé và chỗ ở...</p>";
+try{
+const res=await fetch("/.netlify/functions/search?"+new URLSearchParams({from:$("from").value,to:c[0],city:c[2],a,b,out,p,home:$("home").checked?1:0}));
+const d=await res.json();if(my!==turn)return;
+if(d.error)throw new Error(d.error);
+last={d,r,p,t1,t2};draw();
+}catch(err){if(my===turn)$("live").innerHTML="<p>Không tìm được: "+esc(err.message)+"</p>"}
+};
+</script>
+</body>
+</html>
